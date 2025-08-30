@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Matty Campbell Building</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="theme-color" content="#000000"/>
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#000; --fg:#fff; --panel:#111; --muted:#666; --line:#444; --accent:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0; font-family:system-ui, Arial, sans-serif; background:var(--bg); color:var(--fg)}
+header{background:#000; padding:12px 16px; text-align:center; border-bottom:1px solid var(--line)}
+nav{display:flex; background:#111; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5}
+nav button{flex:1; background:#111; color:#fff; padding:12px; border:none; border-right:1px solid var(--line); cursor:pointer; font-weight:600; transition:0.2s; font-size:14px;}
+nav button:last-child{border-right:none}
+nav button:hover{background:#1a1a1a}
+section{display:none; padding:18px}
+section.active{display:block}
+h2{margin:0 0 12px 0; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:20px}
+h3{margin:18px 0 8px 0; font-size:16px; color:#ddd}
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; margin:10px 0}
+label{display:block; margin-top:10px; font-weight:600}
+input, select, textarea{width:100%; margin-top:6px; padding:10px; border:1px solid var(--line); border-radius:6px; background:#0c0c0c; color:#fff}
+textarea{min-height:80px; resize:vertical}
+.btn{display:inline-block; padding:10px 14px; border:1px solid var(--line); border-radius:6px; background:#1b1b1b; color:#fff; cursor:pointer; margin-top:10px}
+.btn.primary{background:#fff; color:#000; border-color:#fff}
+.btn.ghost{background:#0c0c0c}
+.btn.small{padding:6px 10px; font-size:13px}
+.row{display:flex; gap:10px; flex-wrap:wrap;}
+.row > *{flex:1}
+.entry-card{background:#0d0d0d; border:1px solid var(--line); border-radius:8px; padding:12px; margin:10px 0}
+.entry-actions{margin-top:8px}
+.pill{display:inline-block; border:1px solid var(--line); border-radius:999px; padding:3px 8px; margin:2px; font-size:12px; color:#ddd}
+.muted{color:#aaa}
+.right{float:right}
+</style>
+</head>
+<body>
+
+<nav>
+  <button onclick="show('home')">Home</button>
+  <button onclick="show('work')">Work Log</button>
+  <button onclick="show('sites')">Job Sites</button>
+  <button onclick="show('tasks')">Tasks</button>
+  <button onclick="show('calendar')">Calendar</button>
+  <button onclick="show('materials')">Materials</button>
+  <button onclick="show('cutting')">Cutting List</button>
+  <button onclick="show('reports')">Reports</button>
+  <button onclick="show('settings')">Settings</button>
+</nav>
+
+<!-- Home -->
+<section id="home" class="active">
+  <h2>Dashboard</h2>
+  <h3>Upcoming Events</h3>
+  <div id="homeEvents"></div>
+  <h3>Recent Work Logs</h3>
+  <div id="homeLogs"></div>
+  <h3>Pending Materials</h3>
+  <div id="homeMaterials"></div>
+</section>
+
+<!-- Work Log -->
+<section id="work">
+  <h2>Work Log</h2>
+  <div class="panel">
+    <label for="logDate">Date</label>
+    <input type="date" id="logDate" />
+    <label for="logSite">Job Site</label>
+    <select id="logSite"></select>
+    <label>Tasks</label>
+    <div id="taskRows"></div>
+    <button class="btn ghost" onclick="addTaskRow()">+ Add Task Row</button>
+    <label for="logNotes">Notes</label>
+    <textarea id="logNotes" placeholder="Notes (optional)"></textarea>
+    <div class="row">
+      <button class="btn primary" onclick="saveLog()">Save Log</button>
+      <button id="cancelLogBtn" class="btn" onclick="cancelLogEdit()" style="display:none;">Cancel Edit</button>
+    </div>
+  </div>
+  <div id="logsList"></div>
+</section>
+
+<!-- Job Sites -->
+<section id="sites">
+  <h2>Job Sites</h2>
+  <div class="panel">
+    <input type="hidden" id="editSiteIndex" />
+    <label for="siteName">Name</label>
+    <input id="siteName" placeholder="e.g. 12 Example St – Kitchen Reno" />
+    <label for="siteAddress">Address</label>
+    <input id="siteAddress" placeholder="Address" />
+    <label for="siteContact">Contact Info</label>
+    <input id="siteContact" placeholder="Name / Phone / Email" />
+    <label for="siteNotes">Notes</label>
+    <textarea id="siteNotes" placeholder="Notes"></textarea>
+    <div class="row">
+      <button class="btn primary" onclick="saveSite()">Save Site</button>
+      <button id="cancelSiteBtn" class="btn" onclick="cancelSiteEdit()" style="display:none;">Cancel Edit</button>
+    </div>
+  </div>
+  <div id="sitesList"></div>
+</section>
+
+<!-- Tasks -->
+<section id="tasks">
+  <h2>Tasks</h2>
+  <div class="panel">
+    <label for="newTask">New Task</label>
+    <input id="newTask" placeholder="e.g. Framing, Gib, Painting" />
+    <button class="btn primary" onclick="addTask()">Add Task</button>
+  </div>
+  <div id="tasksList"></div>
+</section>
+
+<!-- Calendar -->
+<section id="calendar">
+  <h2>Calendar</h2>
+  <div class="panel">
+    <input type="hidden" id="editEventIndex" />
+    <label for="eventTitle">Title</label>
+    <input id="eventTitle" />
+    <label for="eventDateTime">Date & Time</label>
+    <input type="datetime-local" id="eventDateTime" />
+    <label for="eventSite">Job Site</label>
+    <select id="eventSite"></select>
+    <label for="eventNotes">Notes</label>
+    <textarea id="eventNotes"></textarea>
+    <div class="row">
+      <button class="btn primary" onclick="saveEvent()">Save Event</button>
+      <button id="cancelEventBtn" class="btn" onclick="cancelEventEdit()" style="display:none;">Cancel Edit</button>
+    </div>
+  </div>
+  <div id="eventsList"></div>
+</section>
+
+<!-- Materials -->
+<section id="materials">
+  <h2>Materials</h2>
+  <div class="panel">
+    <input type="hidden" id="editMaterialIndex" />
+    <label for="matName">Material</label>
+    <input id="matName" />
+    <label for="matSite">Job Site</label>
+    <select id="matSite"></select>
+    <label for="matDue">Due Date</label>
+    <input type="date" id="matDue" />
+    <label for="matNotes">Notes</label>
+    <textarea id="matNotes"></textarea>
+    <label>Status</label>
+    <select id="matStatus">
+      <option>Pending</option>
+      <option>Confirmed</option>
+    </select>
+    <div class="row">
+      <button class="btn primary" onclick="saveMaterial()">Save Material</button>
+      <button id="cancelMaterialBtn" class="btn" onclick="cancelMaterialEdit()" style="display:none;">Cancel Edit</button>
+    </div>
+  </div>
+  <div id="materialsList"></div>
+</section>
+
+<!-- Cutting List -->
+<section id="cutting">
+  <h2>Cutting List</h2>
+  <div class="panel">
+    <label for="cuttingItem">Item</label>
+    <input id="cuttingItem" placeholder="Enter cutting item" />
+    <button class="btn primary" onclick="addCuttingItem()">Add</button>
+  </div>
+  <div id="cuttingList"></div>
+</section>
+
+<!-- Reports -->
+<section id="reports">
+  <h2>Reports</h2>
+  <div class="panel">
+    <label for="reportSite">Select Site</label>
+    <select id="reportSite" onchange="renderReport()"></select>
+  </div>
+  <div id="reportOutput"></div>
+</section>
+
+<!-- Settings -->
+<section id="settings">
+  <h2>Settings</h2>
+  <div class="panel">
+    <button class="btn primary" onclick="clearAllData()">Clear All Data</button>
+  </div>
+</section>
+
+<script>
+/* ====== STATE ====== */
+let workLogs=[], sites=[], tasks=[], events=[], materials=[], cuttingList=[];
+let editingLogIndex=null;
+
+/* ====== INDEXEDDB WRAPPER (simple 'app' store) ====== */
+const DB_NAME = 'MattyDB';
+const DB_VERSION = 1;
+const APP_STORE = 'app'; // will store records like { key: 'workLogs', value: [...] }
+
+function openDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains(APP_STORE)){
+        db.createObjectStore(APP_STORE, { keyPath: 'key' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGet(key){
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(APP_STORE, 'readonly');
+    const store = tx.objectStore(APP_STORE);
+    const r = store.get(key);
+    r.onsuccess = () => {
+      resolve(r.result ? r.result.value : null);
+    };
+    r.onerror = () => reject(r.error);
+  });
+}
+
+async function idbSet(key, value){
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(APP_STORE, 'readwrite');
+    const store = tx.objectStore(APP_STORE);
+    const r = store.put({ key: key, value: value });
+    r.onsuccess = () => resolve(true);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+async function idbDelete(key){
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(APP_STORE, 'readwrite');
+    const store = tx.objectStore(APP_STORE);
+    const r = store.delete(key);
+    r.onsuccess = () => resolve(true);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+/* ====== STORAGE (now async with IndexedDB) ====== */
+async function loadAll(){
+  // For each key, if not present yet, default to empty arrays
+  workLogs   = (await idbGet('workLogs')) || [];
+  sites      = (await idbGet('sites')) || [];
+  tasks      = (await idbGet('tasks')) || [];
+  events     = (await idbGet('events')) || [];
+  materials  = (await idbGet('materials')) || [];
+  cuttingList= (await idbGet('cuttingList')) || [];
+}
+
+async function saveAll(){
+  // write each array into the DB (stored as whole arrays)
+  await idbSet('workLogs', workLogs);
+  await idbSet('sites', sites);
+  await idbSet('tasks', tasks);
+  await idbSet('events', events);
+  await idbSet('materials', materials);
+  await idbSet('cuttingList', cuttingList);
+}
+
+/* ====== HELPERS ====== */
+function show(id){
+  document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  if(id==="work"){ populateSites(); populateTasks(); renderLogs(); }
+  if(id==="calendar"){ populateSites(); renderEvents(); }
+  if(id==="materials"){ populateSites(); renderMaterials(); }
+  if(id==="reports"){ populateSitesForReport(); renderReport(); }
+  if(id==="cutting"){ renderCuttingList(); }
+  renderHome();
+}
+function nzDate(d){
+  if(!d) return "";
+  const date = new Date(d);
+  return date.toLocaleDateString("en-NZ",{weekday:"short", day:"2-digit", month:"2-digit", year:"numeric"});
+}
+function createEl(tag, attrs={}, html=""){
+  const el=document.createElement(tag);
+  Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
+  el.innerHTML=html;
+  return el;
+}
+
+/* ====== WORK LOG ====== */
+function addTaskRow(preset={task:"",hours:""}){
+  const wrap=document.getElementById("taskRows");
+  const row=createEl("div",{class:"row"});
+  const taskSel=createEl("select",{class:"taskSel"});
+  tasks.forEach(t=>{
+    const o=document.createElement("option");
+    o.value=t; o.textContent=t;
+    if(t===preset.task)o.selected=true;
+    taskSel.appendChild(o);
+  });
+  const hrs=createEl("input",{type:"number", step:"0.25", min:"0", class:"taskHrs", placeholder:"Hours"});
+  if(preset.hours)hrs.value=preset.hours;
+  const del=createEl("button",{class:"btn small"},"Delete Row");
+  del.onclick=()=>row.remove();
+  row.appendChild(taskSel); row.appendChild(hrs); row.appendChild(del);
+  wrap.appendChild(row);
+}
+function resetLogForm(){
+  document.getElementById("logDate").value="";
+  document.getElementById("logSite").value=sites[0]?.name||"";
+  document.getElementById("logNotes").value="";
+  document.getElementById("taskRows").innerHTML="";
+  addTaskRow(); editingLogIndex=null;
+  document.getElementById("cancelLogBtn").style.display="none";
+}
+async function saveLog(){
+  const date=document.getElementById("logDate").value;
+  const site=document.getElementById("logSite").value;
+  const notes=document.getElementById("logNotes").value;
+  const rows=Array.from(document.querySelectorAll("#taskRows .row"));
+  const items=rows.map(r=>{
+    const task=r.querySelector(".taskSel").value;
+    const hours=r.querySelector(".taskHrs").value;
+    return task && hours ? {task,hours} : null;
+  }).filter(Boolean);
+  const entry={date,site,tasks:items,notes};
+  if(editingLogIndex!==null){ workLogs[editingLogIndex]=entry; }else{ workLogs.push(entry); }
+  await saveAll(); renderLogs(); resetLogForm();
+}
+function editLog(i){
+  const l=workLogs[i]; editingLogIndex=i;
+  document.getElementById("logDate").value=l.date;
+  document.getElementById("logSite").value=l.site;
+  document.getElementById("logNotes").value=l.notes;
+  document.getElementById("taskRows").innerHTML="";
+  (l.tasks||[]).forEach(t=>addTaskRow(t));
+  document.getElementById("cancelLogBtn").style.display="inline-block";
+}
+async function cancelLogEdit(){ resetLogForm(); }
+async function deleteLog(i){ if(confirm("Delete this log?")){ workLogs.splice(i,1); await saveAll(); renderLogs(); } }
+function renderLogs(){
+  const out=document.getElementById("logsList"); out.innerHTML="";
+  workLogs.sort((a,b)=>new Date(a.date)-new Date(b.date));
+  workLogs.forEach((l,i)=>{
+    const card=createEl("div",{class:"entry-card"});
+    card.innerHTML=`<strong>${nzDate(l.date)}</strong><br>${l.site}<br>${l.tasks.map(t=>t.task+" ("+t.hours+"h)").join(", ")}<br>${l.notes||""}`;
+    const act=createEl("div",{class:"entry-actions"});
+    const eBtn=createEl("button",{class:"btn small"},"Edit"); eBtn.onclick=()=>editLog(i);
+    const dBtn=createEl("button",{class:"btn small"},"Delete"); dBtn.onclick=()=>deleteLog(i);
+    act.appendChild(eBtn); act.appendChild(dBtn); card.appendChild(act);
+    out.appendChild(card);
+  });
+}
+
+/* ====== JOB SITES ====== */
+async function saveSite(){
+  const name=document.getElementById("siteName").value.trim();
+  const addr=document.getElementById("siteAddress").value.trim();
+  const contact=document.getElementById("siteContact").value.trim();
+  const notes=document.getElementById("siteNotes").value.trim();
+  if(!name) return alert("Enter site name");
+  const siteObj={name,address:addr,contact,notes};
+  const idx=document.getElementById("editSiteIndex").value;
+  if(idx!==""){ sites[idx]=siteObj; } else { sites.push(siteObj); }
+  await saveAll(); renderSites(); resetSiteForm();
+}
+function resetSiteForm(){ document.getElementById("siteName").value=""; document.getElementById("siteAddress").value=""; document.getElementById("siteContact").value=""; document.getElementById("siteNotes").value=""; document.getElementById("editSiteIndex").value=""; document.getElementById("cancelSiteBtn").style.display="none"; }
+function editSite(i){ const s=sites[i]; document.getElementById("siteName").value=s.name; document.getElementById("siteAddress").value=s.address; document.getElementById("siteContact").value=s.contact; document.getElementById("siteNotes").value=s.notes; document.getElementById("editSiteIndex").value=i; document.getElementById("cancelSiteBtn").style.display="inline-block"; }
+async function cancelSiteEdit(){ resetSiteForm(); }
+async function deleteSite(i){ if(confirm("Delete site?")){ sites.splice(i,1); await saveAll(); renderSites(); } }
+function renderSites(){
+  const out=document.getElementById("sitesList"); out.innerHTML="";
+  sites.forEach((s,i)=>{
+    const card=createEl("div",{class:"entry-card"});
+    card.innerHTML=`<strong>${s.name}</strong><br>${s.address}<br>${s.contact}<br>${s.notes||""}`;
+    const act=createEl("div",{class:"entry-actions"});
+    const e=createEl("button",{class:"btn small"},"Edit"); e.onclick=()=>editSite(i);
+    const d=createEl("button",{class:"btn small"},"Delete"); d.onclick=()=>deleteSite(i);
+    act.appendChild(e); act.appendChild(d); card.appendChild(act);
+    out.appendChild(card);
+  });
+}
+
+/* ====== TASKS ====== */
+async function addTask(){ const t=document.getElementById("newTask").value.trim(); if(!t) return; tasks.push(t); await saveAll(); renderTasks(); document.getElementById("newTask").value=""; }
+async function deleteTask(i){ if(confirm("Delete task?")){ tasks.splice(i,1); await saveAll(); renderTasks(); } }
+function renderTasks(){ const out=document.getElementById("tasksList"); out.innerHTML=""; tasks.forEach((t,i)=>{ const card=createEl("div",{class:"entry-card"},t); const d=createEl("button",{class:"btn small right"},"Delete"); d.onclick=()=>deleteTask(i); card.appendChild(d); out.appendChild(card); }); }
+
+/* ====== CALENDAR ====== */
+async function saveEvent(){
+  const title=document.getElementById("eventTitle").value.trim();
+  const date=document.getElementById("eventDateTime").value;
+  const site=document.getElementById("eventSite").value;
+  const notes=document.getElementById("eventNotes").value.trim();
+  if(!title||!date) return alert("Enter title & date");
+  const e={title,date,site,notes};
+  const idx=document.getElementById("editEventIndex").value;
+  if(idx!==""){ events[idx]=e; } else { events.push(e); }
+  await saveAll(); renderEvents(); resetEventForm();
+}
+function resetEventForm(){ document.getElementById("eventTitle").value=""; document.getElementById("eventDateTime").value=""; document.getElementById("eventSite").value=sites[0]?.name||""; document.getElementById("eventNotes").value=""; document.getElementById("editEventIndex").value=""; document.getElementById("cancelEventBtn").style.display="none"; }
+function editEvent(i){ const e=events[i]; document.getElementById("eventTitle").value=e.title; document.getElementById("eventDateTime").value=e.date; document.getElementById("eventSite").value=e.site; document.getElementById("eventNotes").value=e.notes; document.getElementById("editEventIndex").value=i; document.getElementById("cancelEventBtn").style.display="inline-block"; }
+async function cancelEventEdit(){ resetEventForm(); }
+async function deleteEvent(i){ if(confirm("Delete event?")){ events.splice(i,1); await saveAll(); renderEvents(); } }
+function renderEvents(){
+  const out=document.getElementById("eventsList"); out.innerHTML="";
+  events.sort((a,b)=>new Date(a.date)-new Date(b.date));
+  events.forEach((e,i)=>{ const card=createEl("div",{class:"entry-card"}); card.innerHTML=`<strong>${e.title}</strong><br>${nzDate(e.date)}<br>${e.site}<br>${e.notes||""}`; const act=createEl("div",{class:"entry-actions"}); const ed=createEl("button",{class:"btn small"},"Edit"); ed.onclick=()=>editEvent(i); const del=createEl("button",{class:"btn small"},"Delete"); del.onclick=()=>deleteEvent(i); act.appendChild(ed); act.appendChild(del); card.appendChild(act); out.appendChild(card); }); }
+
+/* ====== MATERIALS ====== */
+async function saveMaterial(){
+  const name=document.getElementById("matName").value.trim();
+  const site=document.getElementById("matSite").value;
+  const due=document.getElementById("matDue").value;
+  const notes=document.getElementById("matNotes").value.trim();
+  const status=document.getElementById("matStatus").value;
+  if(!name||!site||!due) return alert("Enter name, site & due date");
+  const m={name,site,due,notes,status};
+  const idx=document.getElementById("editMaterialIndex").value;
+  if(idx!==""){ materials[idx]=m; } else { materials.push(m); }
+  await saveAll(); renderMaterials(); resetMaterialForm();
+}
+function resetMaterialForm(){ document.getElementById("matName").value=""; document.getElementById("matSite").value=sites[0]?.name||""; document.getElementById("matDue").value=""; document.getElementById("matNotes").value=""; document.getElementById("matStatus").value="Pending"; document.getElementById("editMaterialIndex").value=""; document.getElementById("cancelMaterialBtn").style.display="none"; }
+function editMaterial(i){ const m=materials[i]; document.getElementById("matName").value=m.name; document.getElementById("matSite").value=m.site; document.getElementById("matDue").value=m.due; document.getElementById("matNotes").value=m.notes; document.getElementById("matStatus").value=m.status; document.getElementById("editMaterialIndex").value=i; document.getElementById("cancelMaterialBtn").style.display="inline-block"; }
+async function deleteMaterial(i){ if(confirm("Delete material?")){ materials.splice(i,1); await saveAll(); renderMaterials(); } }
+function renderMaterials(){
+  const out=document.getElementById("materialsList"); out.innerHTML="";
+  materials.sort((a,b)=>new Date(a.due)-new Date(b.due));
+  materials.forEach((m,i)=>{ const card=createEl("div",{class:"entry-card"}); card.innerHTML=`<strong>${m.name}</strong> — ${nzDate(m.due)} <span class="pill">${m.status}</span><br>${m.site}<br>${m.notes||""}`; const act=createEl("div",{class:"entry-actions"}); const ed=createEl("button",{class:"btn small"},"Edit"); ed.onclick=()=>editMaterial(i); const del=createEl("button",{class:"btn small"},"Delete"); del.onclick=()=>deleteMaterial(i); act.appendChild(ed); act.appendChild(del); card.appendChild(act); out.appendChild(card); }); }
+
+/* ====== CUTTING LIST ====== */
+async function addCuttingItem(){
+  const item=document.getElementById("cuttingItem").value.trim();
+  if(!item) return;
+  cuttingList.push(item); await saveAll(); renderCuttingList(); document.getElementById("cuttingItem").value="";
+}
+async function deleteCuttingItem(i){ cuttingList.splice(i,1); await saveAll(); renderCuttingList(); }
+function renderCuttingList(){
+  const out=document.getElementById("cuttingList"); out.innerHTML="";
+  cuttingList.forEach((c,i)=>{ const card=createEl("div",{class:"entry-card"},c); const del=createEl("button",{class:"btn small right"},"Delete"); del.onclick=()=>deleteCuttingItem(i); card.appendChild(del); out.appendChild(card); });
+}
+
+/* ====== REPORTS ====== */
+function populateSitesForReport(){
+  const sel=document.getElementById("reportSite"); sel.innerHTML="<option value=''>Select Site</option>";
+  sites.forEach(s=>{ const o=document.createElement("option"); o.value=s.name; o.textContent=s.name; sel.appendChild(o); });
+}
+function renderReport(){
+  const siteName=document.getElementById("reportSite").value;
+  const out=document.getElementById("reportOutput"); out.innerHTML="";
+  if(!siteName) return;
+  // Work logs
+  const siteLogs=workLogs.filter(l=>l.site===siteName).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  if(siteLogs.length){
+    const wl=createEl("div",{class:"panel"},"<h3>Work Logs</h3>");
+    siteLogs.forEach(l=>{
+      const card=createEl("div",{class:"entry-card"});
+      card.innerHTML=`<strong>${nzDate(l.date)}</strong><br>${l.tasks.map(t=>t.task+" ("+t.hours+"h)").join(", ")}<br>${l.notes||""}`;
+      wl.appendChild(card);
+    });
+    out.appendChild(wl);
+  }
+  // Materials
+  const siteMats=materials.filter(m=>m.site===siteName).sort((a,b)=>new Date(a.due)-new Date(b.due));
+  if(siteMats.length){
+    const wl=createEl("div",{class:"panel"},"<h3>Materials</h3>");
+    siteMats.forEach(m=>{
+      const card=createEl("div",{class:"entry-card"});
+      card.innerHTML=`<strong>${m.name}</strong> — ${nzDate(m.due)} <span class="pill">${m.status}</span><br>${m.notes||""}`;
+      wl.appendChild(card);
+    });
+    out.appendChild(wl);
+  }
+  // Events
+  const siteEv=events.filter(e=>e.site===siteName).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  if(siteEv.length){
+    const wl=createEl("div",{class:"panel"},"<h3>Events</h3>");
+    siteEv.forEach(e=>{
+      const card=createEl("div",{class:"entry-card"});
+      card.innerHTML=`<strong>${e.title}</strong> — ${nzDate(e.date)}<br>${e.notes||""}`;
+      wl.appendChild(card);
+    });
+    out.appendChild(wl);
+  }
+}
+
+/* ====== SETTINGS ====== */
+async function clearAllData(){
+  if(confirm("Clear all data? This cannot be undone.")){
+    workLogs=[]; sites=[]; tasks=[]; events=[]; materials=[]; cuttingList=[];
+    await saveAll(); renderAll();
+  }
+}
+
+/* ====== HOME ====== */
+function renderHome(){
+  const hE=document.getElementById("homeEvents"); hE.innerHTML=""; events.sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,5).forEach(e=>{ const c=createEl("div",{class:"entry-card"},`<strong>${e.title}</strong> — ${nzDate(e.date)}<br>${e.site}`); hE.appendChild(c); });
+  const hL=document.getElementById("homeLogs"); hL.innerHTML=""; workLogs.sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5).forEach(l=>{ const c=createEl("div",{class:"entry-card"},`${nzDate(l.date)} — ${l.site}<br>${l.tasks.map(t=>t.task+"("+t.hours+"h)").join(", ")}`); hL.appendChild(c); });
+  const hM=document.getElementById("homeMaterials"); hM.innerHTML=""; materials.filter(m=>m.status==="Pending").slice(0,5).forEach(m=>{ const c=createEl("div",{class:"entry-card"},`${m.name} — ${nzDate(m.due)} — ${m.site}`); hM.appendChild(c); });
+}
+
+/* ====== POPULATE DROPDOWNS ====== */
+function populateSites(){ const sels=document.querySelectorAll("#logSite,#eventSite,#matSite"); sels.forEach(s=>{ s.innerHTML=""; sites.forEach(site=>{ const o=document.createElement("option"); o.value=site.name; o.textContent=site.name; s.appendChild(o); }); }); }
+function populateTasks(){ const wrap=document.getElementById("taskRows"); wrap.querySelectorAll("select").forEach(sel=>{ sel.innerHTML=""; tasks.forEach(t=>{ const o=document.createElement("option"); o.value=t; o.textContent=t; sel.appendChild(o); }); }); }
+
+/* ====== INITIALIZE ====== */
+async function init(){
+  await loadAll();
+  renderAll();
+}
+function renderAll(){ renderSites(); renderTasks(); renderLogs(); renderEvents(); renderMaterials(); renderCuttingList(); populateSitesForReport(); renderReport(); renderHome(); }
+
+init(); // start
+
+/* ====== SERVICE WORKER REGISTRATION ====== */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=> {
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      console.log('Service worker registered.', reg);
+    }).catch(err=>{
+      console.warn('SW registration failed:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
